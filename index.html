@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Opération Passion — Dashboard (fix)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --sunset-dark:#0B1020; --sunset-violet:#2A1842; --sunset-rose:#6B1F5C; 
+      --sunset-glow:#DB5A2A; --sunset-gold:#FFB35A;
+      --text-primary:#F8FAFC; --text-muted:#CBD5E1;
+      --glass:rgba(12,10,20,.55); --glass-border:rgba(255,179,90,.25);
+      --accent:#FF7A3D; --accent-hover:#E8642F;
+    }
+    body {
+      background:
+        radial-gradient(1200px 600px at 50% 85%, rgba(219,90,42,.22) 0%, rgba(219,90,42,0) 70%),
+        linear-gradient(180deg, var(--sunset-dark) 0%, var(--sunset-violet) 32%, var(--sunset-rose) 64%, var(--sunset-glow) 82%, var(--sunset-rose) 90%, var(--sunset-dark) 100%);
+      background-attachment: fixed; background-repeat:no-repeat; background-size:cover;
+      color: var(--text-primary); font-family:system-ui,sans-serif; min-height:100vh;
+    }
+    .card {
+      backdrop-filter: blur(10px); background: var(--glass); border:1px solid var(--glass-border);
+      border-radius:16px; padding:1.5rem; margin-bottom:1.5rem; box-shadow:0 4px 24px rgba(0,0,0,.25);
+    }
+    .btn-sunset {
+      background: var(--accent); color:#fff; font-weight:600;
+      border:1px solid rgba(255,255,255,.08); box-shadow:0 8px 20px rgba(255,122,61,.35);
+      transition: transform .2s ease, background .2s ease; border-radius:12px; padding:.6rem 1rem;
+    }
+    .btn-sunset:hover { background: var(--accent-hover); transform: scale(1.05); }
+    .chip { background: rgba(255,122,61,.12); border:1px solid rgba(255,122,61,.35);
+      color:#FFEAD5; border-radius:12px; padding:.5rem .75rem; display:inline-block; }
+    .muted { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-8 text-center">
+      <h1 class="text-4xl md:text-5xl font-semibold tracking-tight">OPÉRATION PASSION</h1>
+      <p class="mt-2 text-lg md:text-xl text-slate-200">– 5h d’opérationnel par semaine… pour retrouver la passion et le temps de créer.</p>
+      <p class="mt-1 text-sm text-slate-300">Client : <span id="clientName" class="font-medium">—</span></p>
+      <p class="mt-1 text-sm text-slate-300">Valeur horaire : <span id="clientHourly" class="font-medium">— €/h</span></p>
+    </header>
+
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+      <div class="card"><p class="text-slate-300 text-sm">Temps gagné — cette semaine</p><p id="kpiThisWeek" class="mt-2 text-3xl font-semibold">—</p></div>
+      <div class="card"><p class="text-slate-300 text-sm">ROI estimé — ce mois</p><p id="kpiMonthlyRoi" class="mt-2 text-3xl font-semibold">—</p></div>
+      <div class="card"><p class="text-slate-300 text-sm">Temps gagné — total</p><p id="kpiTotalHours" class="mt-2 text-3xl font-semibold">—</p><p id="kpiDaysNote" class="mt-1 text-xs text-slate-400">1 jour = 8 h</p></div>
+    </section>
+
+    <section class="mb-6"><p id="projectionText" class="text-base font-medium"></p></section>
+
+    <section class="card">
+      <h3 class="text-lg font-medium mb-4">Temps gagné par semaine</h3>
+      <canvas id="hoursChart" height="80"></canvas>
+      <p id="selectionInfo" class="mt-3 text-sm text-slate-300"></p>
+    </section>
+
+    <section class="card">
+      <h3 class="text-lg font-medium mb-4">Historique des automatisations</h3>
+      <div id="historyList" class="space-y-2">
+        <p class="text-sm text-slate-300">(chargement…)</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="text-lg font-medium mb-4">📢 Dernières notifications Skool</h3>
+      <ul id="skoolFeed" class="list-disc list-inside space-y-1">
+        <li class="text-sm text-slate-300">(chargement…)</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h3 class="text-lg font-semibold mb-2">💬 Remerciez-nous avec un avis, repartez avec une réduction à vie ✨</h3>
+      <p class="text-slate-300 text-sm mb-3">
+        Si vous êtes satisfait, laissez une note 5★ sur Trustpilot et/ou une recommandation sur LinkedIn pour obtenir jusqu’à <strong>50 € de réduction à vie</strong> sur votre abonnement (–25 € par action, cumulables).
+      </p>
+      <div class="flex items-center gap-3 mb-3">
+        <a href="https://fr.trustpilot.com" target="_blank" class="chip">Ouvrir Trustpilot</a>
+        <a href="https://www.linkedin.com" target="_blank" class="chip">Ouvrir LinkedIn</a>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <input id="trustpilot-link" type="url" class="px-3 py-2 rounded-lg text-slate-900" placeholder="Lien de votre avis Trustpilot (obligatoire)">
+        <input id="linkedin-link" type="url" class="px-3 py-2 rounded-lg text-slate-900" placeholder="Lien de votre recommandation LinkedIn (optionnel)">
+      </div>
+      <button id="verifyBtn" class="mt-4 w-full btn-sunset">Vérifier mes avis</button>
+      <p id="verifyStatus" class="text-sm muted mt-2"></p>
+    </section>
+
+    <section class="card">
+      <h3 class="text-lg font-medium mb-2">📬 Contact rapide</h3>
+      <form class="flex flex-col gap-3">
+        <div class="flex gap-4 flex-wrap" id="contactSubjects">
+          <label class="flex items-center gap-2"><input type="radio" name="subject" value="Question" class="accent-[--accent]" checked> Question</label>
+          <label class="flex items-center gap-2"><input type="radio" name="subject" value="Suggestion" class="accent-[--accent]"> Suggestion</label>
+          <label class="flex items-center gap-2"><input type="radio" name="subject" value="Demande d’automatisation supplémentaire" class="accent-[--accent]"> Demande d’automatisation supplémentaire</label>
+          <label class="flex items-center gap-2"><input type="radio" name="subject" value="Autre" class="accent-[--accent]"> Autre</label>
+        </div>
+        <textarea id="contactMessage" rows="3" placeholder="Votre message..." class="px-3 py-2 rounded-xl bg-transparent border border-[rgba(255,122,61,.35)]" style="background: rgba(255,122,61,.08)"></textarea>
+        <button type="button" id="contactSend" class="px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white">Envoyer</button>
+        <p id="contactStatus" class="text-sm text-slate-300"></p>
+      </form>
+    </section>
+
+    <footer class="pt-4 text-center text-xs text-slate-300"><p>Opération Passion — Sunset premium • ROI = heures × valeur horaire • 1 jour = 8 h</p></footer>
+  </div>
+
+  <script>
+(async function(){
+  const $ = s => document.querySelector(s);
+
+  // Affichage minutes -> "X h Y min"
+  function fmtHM(mins) {
+    const m = Math.max(0, Number(mins || 0));
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return r ? \`\${h} h \${String(r).padStart(2,"0")} min\` : \`\${h} h\`;
+  }
+
+  async function loadDashboard(){
+    const params = new URLSearchParams(location.search);
+    let api = params.get("api") || "";
+    const client = params.get("client") || "";
+    if(!api || !client){ console.error("URL incomplète. Exemple: ?api=/op-connect&client=slug"); return; }
+
+    // Nettoyage & décodage sûrs de l'URL d'API
+    api = decodeURIComponent(api).split("&client=")[0].split("?client=")[0];
+
+    // Appel Make
+    const res = await fetch(\`\${api}?slug=\${encodeURIComponent(client)}&client=\${encodeURIComponent(client)}\`);
+    const payload = await res.json();
+    const d = Array.isArray(payload)?payload[0]:payload;
+    window.lastData = d;
+
+    // === KPIs (les données sont en minutes dans d.globals) ===
+    const msWeek = Number(d?.globals?.minutes_saved_week || 0);
+    const msTotal = Number(d?.globals?.minutes_saved_total || 0);
+    const hrRate = Number(d?.user?.hourly_rate || 0);
+
+    $("#clientName").textContent = d?.user?.name ?? "—";
+    $("#clientHourly").textContent = hrRate ? hrRate + " €/h" : "— €/h";
+    $("#kpiThisWeek").textContent = fmtHM(msWeek);
+    $("#kpiMonthlyRoi").textContent = d?.globals?.roi_ratio ?? "—";
+
+    // Total en heures + jours (1 jour = 8h)
+    const totalHoursInt = Math.floor(msTotal / 60);
+    const totalMinutesRemainder = msTotal % 60;
+    const daysInt = Math.floor(totalHoursInt / 8);
+    const leftoverHours = totalHoursInt - daysInt * 8;
+    const hoursLabel = totalMinutesRemainder ? \`\${totalHoursInt} h \${totalMinutesRemainder} min\` : \`\${totalHoursInt} h\`;
+    const daysLabel = leftoverHours ? \`\${daysInt} jours \${leftoverHours} h\` : \`\${daysInt} jours\`;
+    $("#kpiTotalHours").textContent = msTotal ? \`\${hoursLabel} (soit \${daysLabel})\` : "—";
+
+    // === Chart ===
+    const ctx = $("#hoursChart").getContext("2d");
+    const weeks = (d?.hours_saved || []).map(x => x["0"]);
+    const minutesVals = (d?.hours_saved || []).map(x => Number(x["1"] || 0)); // minutes brutes
+    const hoursVals = minutesVals.map(m => m/60); // données du graphe en heures
+
+    if (window.chartInstance) window.chartInstance.destroy();
+    window.chartInstance = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: weeks,
+        datasets: [{
+          label: "Heures gagnées",   // <- on force un label propre
+          data: hoursVals,
+          backgroundColor: "rgba(255,122,61,0.7)",
+          borderRadius: 8
+        }]
+      },
+      options: {
+        plugins: {
+          tooltip: {
+            displayColors: false,
+            callbacks: {
+              title: items => items[0].label,
+              label: (ctx) => {
+                const idx = ctx.dataIndex ?? 0;
+                const mins = minutesVals[idx] || 0;
+                const h = Math.floor(mins/60);
+                const m = mins % 60;
+                const hhmm = m ? \`\${h}h\${String(m).padStart(2,"0")}\` : \`\${h}h\`;
+                return \`\${hhmm} — heures gagnées\`; // <- texte imposé
+              }
+            }
+          },
+          legend: { display: false }
+        },
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: "Heures" } }
+        }
+      }
+    });
+
+    // === Total lisible sous le graphe
+    const totalMinutes = minutesVals.reduce((sum, v) => sum + v, 0);
+    const totalHrsInt = Math.floor(totalMinutes / 60);
+    const totalMinRem = totalMinutes % 60;
+    const totalDaysInt = Math.floor(totalHrsInt / 8);
+    const totalLeftHrs = totalHrsInt - totalDaysInt * 8;
+    const totalLabel = totalMinRem ? \`\${totalHrsInt} h \${totalMinRem} min\` : \`\${totalHrsInt} h\`;
+    const totalDaysLabel = totalLeftHrs ? \`\${totalDaysInt} jours \${totalLeftHrs} h\` : \`\${totalDaysInt} jours\`;
+    $("#selectionInfo").textContent = weeks.length ? \`Total : \${totalLabel} (\${totalDaysLabel})\` : "";
+
+    // === Historique ===
+    const hist = $("#historyList"); hist.innerHTML="";
+    (d?.changelog||[]).forEach(it=>{
+      const p=document.createElement("p");
+      p.className="text-sm text-slate-300";
+      p.textContent=\`\${it.date} — \${it.update}\`;
+      hist.appendChild(p);
+    });
+    if(!(d?.changelog||[]).length)
+      hist.innerHTML='<p class="text-sm text-slate-400">Aucun événement pour le moment.</p>';
+
+    // === Skool Feed ===
+    const feed=$("#skoolFeed"); feed.innerHTML="";
+    const log=d?.activity_log||[];
+    if(log.length){
+      log.forEach(it=>{
+        const li=document.createElement("li");
+        li.textContent = \`\${it.event || "Info"} — \${it.date || ""} — \${it.details || ""}\`;
+        feed.appendChild(li);
+      });
+    } else {
+      feed.innerHTML='<li class="text-sm text-slate-400">Aucune notification.</li>';
+    }
+
+    // === Actions ===
+    $("#verifyBtn").onclick=()=>sendProof(client);
+    $("#contactSend").onclick=()=>sendContact(client);
+  }
+
+  async function sendProof(slug){
+    const trust=$("#trustpilot-link").value.trim();
+    const linkd=$("#linkedin-link").value.trim();
+    const status=$("#verifyStatus");
+    if(!trust){alert("Merci d’ajouter le lien de votre avis Trustpilot.");return;}
+    try{
+      const r=await fetch("https://hook.eu2.make.com/glgewi59pcqxi5baim0i73n5g7citl5k",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({type:"review_proof",trustpilot_link:trust,linkedin_link:linkd,slug,source:"dashboard_fidelite"})
+      });
+      status.textContent=r.ok?"Merci ! Votre avis est en cours de vérification 🔄":"Une erreur est survenue.";
+    }catch{status.textContent="Erreur réseau.";}
+  }
+
+  async function sendContact(slug){
+    const subject=document.querySelector('input[name="subject"]:checked')?.value||"Question";
+    const msg=$("#contactMessage").value.trim(), out=$("#contactStatus");
+    if(!msg){out.textContent="Merci d’écrire un message ✍️";return;}
+    try{
+      const r=await fetch("https://hook.eu2.make.com/glgewi59pcqxi5baim0i73n5g7citl5k",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({type:"contact",slug,subject,message:msg,source:"dashboard_contact"})
+      });
+      out.textContent=r.ok?"Message envoyé ✅":"Échec d’envoi ❌";
+      if(r.ok) $("#contactMessage").value="";
+    }catch{out.textContent="Erreur réseau lors de l’envoi.";}
+  }
+
+  document.addEventListener("DOMContentLoaded",loadDashboard);
+})();
+  </script>
+</body>
+</html>
